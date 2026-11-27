@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin The Bottle — Practice Simulator</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #102a36;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      background: #164b60;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      border: 2px solid #246a85;
+    }
+    .topbar {
+      background: #0d1317;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .balance-pill {
+      background: #1d272e;
+      padding: 5px 10px;
+      border-radius: 8px;
+      color: #6ee7b7;
+      font-size: 13px;
+    }
+    .rounds-bar {
+      text-align: center;
+      padding: 10px 10px 4px;
+      font-size: 12px;
+      color: #cde8f2;
+    }
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      background: transparent;
+    }
+    .dot.win { background: #22c55e; border-color: #22c55e; }
+    .dot.loss { background: #ef4444; border-color: #ef4444; }
+    .dot.mid { background: #eab308; border-color: #eab308; }
+
+    .arena {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 12px auto 6px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, #b91c1c 0%, #b91c1c 46%, #4b5563 46%, #4b5563 54%, #111827 54%, #111827 100%);
+      border: 5px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .side-labels {
+      position: absolute;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 18px;
+      font-weight: bold;
+      font-size: 14px;
+      pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    .bottle {
+      position: relative;
+      width: 30px;
+      height: 105px;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 8px 8px 5px 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: bold;
+      writing-mode: vertical-rl;
+      transform: rotate(0deg);
+      transition: transform 1.2s cubic-bezier(0.16, 0.85, 0.25, 1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+      z-index: 2;
+    }
+    .bottle::before {
+      content: "";
+      position: absolute;
+      top: -16px;
+      width: 12px;
+      height: 18px;
+      background: #f8fafc;
+      border-radius: 4px 4px 0 0;
+    }
+    .payout-note {
+      text-align: center;
+      font-size: 11px;
+      color: #d1fae5;
+      margin-bottom: 8px;
+    }
+    .payout-note strong {
+      display: block;
+      font-size: 15px;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+    .bet-box {
+      background: #0e3848;
+      margin: 0 12px 10px;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .bet-input-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .bet-input-row input {
+      width: 130px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: none;
+      background: #cbd5e1;
+      color: #0f172a;
+      font-weight: bold;
+      text-align: center;
+    }
+    .reset-btn {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .chip {
+      border: 2px dashed #ffffff;
+      border-radius: 50%;
+      aspect-ratio: 1 / 1;
+      font-size: 11px;
+      font-weight: bold;
+      color: #fff;
+      background: #0284c7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chip:nth-child(2) { background: #c026d3; }
+    .chip:nth-child(3) { background: #ea580c; }
+    .chip:nth-child(4) { background: #2563eb; }
+    .chip:nth-child(5) { background: #db2777; }
+    .chip:nth-child(6) { background: #be123c; }
+
+    .status {
+      text-align: center;
+      font-size: 12px;
+      padding: 6px 12px;
+      min-height: 30px;
+      color: #fef08a;
+    }
+    .action-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 0 12px 12px;
+    }
+    .pick-btn {
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-left { background: #991b1b; }
+    .btn-right { background: #1f2937; border: 1px solid #4b5563; }
+    .pick-btn:disabled { opacity: 0.5; }
+
+    .log-box {
+      background: #0b242e;
+      padding: 10px 12px;
+      font-size: 12px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid #164b60;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="topbar">
+      <span>Spin The Bottle (Practice)</span>
+      <span class="balance-pill" id="balanceText">TZS 10,000</span>
+    </div>
+
+    <div class="rounds-bar">
+      <div>Rounds</div>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <div class="arena">
+      <div class="side-labels">
+        <span>LEFT</span>
+        <span>RIGHT</span>
+      </div>
+      <div class="bottle" id="bottle">SPIN</div>
+    </div>
+
+    <div class="payout-note">
+      Kisimulisho cha mazoezi (chupa ikiganda katikati, raundi ni ya kati)
+      <strong>PAYS X2</strong>
+    </div>
+
+    <div class="bet-box">
+      <div class="bet-input-row">
+        <span>Bet amount:</span>
+        <input type="number" id="betAmount" value="10" min="10" step="10" />
+        <button class="reset-btn" onclick="resetSim()">Reset</button>
+      </div>
+      <div class="chips">
+        <button class="chip" onclick="setBet(10)">10</button>
+        <button class="chip" onclick="setBet(100)">100</button>
+        <button class="chip" onclick="setBet(500)">500</button>
+        <button class="chip" onclick="setBet(1000)">1k</button>
+        <button class="chip" onclick="setBet(2500)">2.5k</button>
+        <button class="chip" onclick="setBet(5000)">5k</button>
+      </div>
+    </div>
+
+    <div class="status" id="statusText">Chagua LEFT au RIGHT na uanze raundi ya mazoezi</div>
+
+    <div class="action-btns">
+      <button class="pick-btn btn-left" onclick="playRound('LEFT')">LEFT</button>
+      <button class="pick-btn btn-right" onclick="playRound('RIGHT')">RIGHT</button>
+    </div>
+
+    <div class="log-box" id="logList"></div>
+  </div>
+
+  <script>
+    let balance = 10000;
+    let deg = 0;
+    let roundNum = 0;
+    const recentOutcomes = [];
+
+    function formatTZS(num) {
+      return "TZS " + Number(num).toLocaleString("en-US");
+    }
+
+    function updateUI() {
+      document.getElementById("balanceText").textContent = formatTZS(balance);
+    }
+
+    function setBet(val) {
+      document.getElementById("betAmount").value = val;
+    }
+
+    function resetSim() {
+      balance = 10000;
+      roundNum = 0;
+      recentOutcomes.length = 0;
+      document.getElementById("dots").innerHTML = "";
+      document.getElementById("logList").innerHTML = "";
+      document.getElementById("statusText").textContent = "Salio la mazoezi limerudishwa TZS 10,000";
+      updateUI();
+    }
+
+    function renderDots() {
+      const dotsEl = document.getElementById("dots");
+      dotsEl.innerHTML = "";
+      recentOutcomes.slice(-10).forEach(item => {
+        const d = document.createElement("span");
+        d.className = "dot " + item;
+        dotsEl.appendChild(d);
+      });
+    }
+
+    function playRound(pick) {
+      const bet = parseFloat(document.getElementById("betAmount").value);
+      if (isNaN(bet) || bet <= 0) {
+        document.getElementById("statusText").textContent = "Weka kiasi sahihi cha majaribio.";
+        return;
+      }
+      if (bet > balance) {
+        document.getElementById("statusText").textContent = "Salio la mazoezi halitoshi — bonyeza Reset.";
+        return;
+      }
+
+      const btns = document.querySelectorAll(".pick-btn, .chip");
+      btns.forEach(b => b.disabled = true);
+
+      balance -= bet;
+      updateUI();
+
+      const r = Math.random();
+      let outcome = "LEFT";
+      let angle = -65;
+      if (r < 0.47) {
+        outcome = "LEFT";
+        angle = -65;
+      } else if (r < 0.53) {
+        outcome = "MIDDLE";
+        angle = 0;
+      } else {
+        outcome = "RIGHT";
+        angle = 65;
+      }
+
+      deg += 1080;
+      document.getElementById("bottle").style.transform = `rotate(${deg + angle}deg)`;
+
+      setTimeout(() => {
+        roundNum++;
+        let resultText = "";
+        if (outcome === "MIDDLE") {
+          recentOutcomes.push("mid");
+          resultText = `Raundi #${roundNum}: Chupa imesimama MIDDLE (-${formatTZS(bet)})`;
+        } else if (pick === outcome) {
+          const winAmt = bet * 2;
+          balance += winAmt;
+          recentOutcomes.push("win");
+          resultText = `Raundi #${roundNum}: ${outcome} (SAWA! +${formatTZS(winAmt)})`;
+        } else {
+          recentOutcomes.push("loss");
+          resultText = `Raundi #${roundNum}: ${outcome} (Chaguo ${pick}, -${formatTZS(bet)})`;
+        }
+
+        updateUI();
+        renderDots();
+        document.getElementById("statusText").textContent = resultText;
+
+        const row = document.createElement("div");
+        row.className = "log-item";
+        row.innerHTML = `<span>#${roundNum} • Pick: ${pick}</span><span>→ ${outcome} (${formatTZS(bet)})</span>`;
+        document.getElementById("logList").prepend(row);
+
+        btns.forEach(b => b.disabled = false);
+      }, 1250);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
